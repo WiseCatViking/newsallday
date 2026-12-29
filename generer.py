@@ -25,7 +25,7 @@ SOURCES = {
     "Jeux vidéo": [
         ("IGN France", "https://fr.ign.com/"),
         ("ActuGaming", "https://www.actugaming.net/"),
-        ("JeuxActu", "https://www.jeuxactu.com/"),
+        ("JeuxActu", "https://www.jeuxactu.com/rss/ja.rss"),
     ],
     "Sports": [
         ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),

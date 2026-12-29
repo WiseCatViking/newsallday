@@ -30,6 +30,7 @@ SOURCES = {
     "Sports": [
         ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
         ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
+        ("Le Figaro Sport", "https://www.lefigaro.fr/rss/figaro_sport.xml"),
         ("Sports.fr", "https://www.sports.fr/"),
     ],
 }
@@ -106,40 +107,76 @@ def regrouper(articles):
     return groupes
 
 
+VISIBLES = 10           # articles affichés avant le bouton "Voir plus"
+STYLES = [("#0ea5a4", "🔬"), ("#7c5cff", "🤖"), ("#f0508c", "🎮"), ("#f08c00", "🏆")]
+
+CSS = """
+:root{--fond:#f3f4f8;--carte:#fff;--texte:#151826;--gris:#646a7e;--trait:#e6e8f0}
+@media(prefers-color-scheme:dark){:root{--fond:#0e1017;--carte:#181b26;--texte:#eef0f7;--gris:#9298ad;--trait:#272b3a}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--texte);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#171a3a,#3b2a7a 55%,#a02f6e);color:#fff;padding:32px 20px}
+.haut,main,footer,nav{max-width:1360px;margin:auto}
+h1{margin:0;font-size:clamp(30px,6vw,46px);letter-spacing:-.03em}header p{margin:6px 0 0;opacity:.8}
+.barre{position:sticky;top:0;z-index:2;background:var(--carte);border-bottom:1px solid var(--trait);padding:10px 20px}
+nav{display:flex;gap:8px;overflow-x:auto}
+nav a{white-space:nowrap;text-decoration:none;color:var(--texte);font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid var(--trait)}
+nav a:hover{border-color:var(--c);color:var(--c)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;padding:22px 16px;align-items:start}
+section{scroll-margin-top:70px}h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:20px}
+h2::after{content:"";flex:1;height:3px;border-radius:3px;background:var(--c)}
+ul{list-style:none;margin:0;padding:0}
+li{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:13px 15px;margin-bottom:10px;transition:transform .15s,border-color .15s}
+li:hover{transform:translateY(-2px);border-color:var(--c)}
+.titre{display:block;color:var(--texte);text-decoration:none;font-weight:600}
+small{display:block;margin-top:6px;color:var(--gris)}small span{color:var(--c);font-weight:700}small a{color:var(--gris)}
+b{display:inline-block;background:var(--c);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;margin-bottom:6px}
+summary{cursor:pointer;list-style:none;text-align:center;font-weight:700;color:var(--c);border:2px solid var(--c);border-radius:99px;padding:9px;margin-bottom:10px}
+summary::-webkit-details-marker{display:none}summary::after{content:" ▾"}
+details[open] summary::after{content:" ▴"}details[open] .plus{display:none}details:not([open]) .moins{display:none}
+.bandeau{background:#fff;color:#171a3a;padding:8px 12px;border-radius:8px;opacity:1}
+footer{color:var(--gris);font-size:13px;padding:0 16px 30px;text-align:center}
+"""
+
+
+def carte(g):
+    x = html.escape
+    a = g["article"]
+    autres = "".join(f' · <a href="{x(l)}">{x(s)}</a>' for s, l in g["autres"].items())
+    une = "<b>À la une</b>" if g["autres"] else ""
+    date = time.strftime("%d/%m %H:%M UTC", time.gmtime(a["date"]))
+    return (f'<li>{une}<a class="titre" href="{x(a["lien"])}">{x(a["titre"])}</a>'
+            f'<small><span>{x(a["source"])}</span> · <time data-t="{int(a["date"])}">{date}</time>{autres}</small></li>')
+
+
 def page(rubriques, pannes, bandeau=""):
     x = html.escape
     nav, corps = "", ""
     for i, (nom, groupes) in enumerate(rubriques.items()):
-        nav += f'<a href="#r{i}">{x(nom)}</a>'
-        corps += f'<section id="r{i}"><h2>{x(nom)}</h2><ul>'
-        for g in groupes:
-            a = g["article"]
-            autres = "".join(f' · <a href="{x(l)}">{x(s)}</a>' for s, l in g["autres"].items())
-            une = '<b>À la une</b> ' if g["autres"] else ""
-            corps += (f'<li>{une}<a class="titre" href="{x(a["lien"])}">{x(a["titre"])}</a>'
-                      f'<small>{x(a["source"])} · <time data-t="{int(a["date"])}">'
-                      f'{time.strftime("%d/%m %H:%M UTC", time.gmtime(a["date"]))}</time>{autres}</small></li>')
-        corps += "</ul>" + ("" if groupes else "<p>Aucun article récent.</p>") + "</section>"
+        couleur, icone = STYLES[i % len(STYLES)]
+        nav += f'<a href="#r{i}" style="--c:{couleur}">{icone} {x(nom)}</a>'
+        corps += f'<section id="r{i}" style="--c:{couleur}"><h2>{icone} {x(nom)}</h2>'
+        corps += "<ul>" + "".join(carte(g) for g in groupes[:VISIBLES]) + "</ul>"
+        reste = groupes[VISIBLES:]
+        if reste:
+            corps += (f'<details><summary><span class="plus">Voir les {len(reste)} autres</span>'
+                      '<span class="moins">Réduire</span></summary><ul>'
+                      + "".join(carte(g) for g in reste) + "</ul></details>")
+        if not groupes:
+            corps += "<p>Aucun article récent.</p>"
+        corps += "</section>"
     avert = f"<p>Sources indisponibles : {x(', '.join(pannes))}</p>" if pannes else ""
     bandeau = f'<p class="bandeau">{x(bandeau)}</p>' if bandeau else ""
-    return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>News H24</title><style>
-:root{{--fond:#f4f4f1;--carte:#fff;--texte:#181818;--gris:#666;--accent:#c8102e}}
-@media(prefers-color-scheme:dark){{:root{{--fond:#121212;--carte:#1e1e1e;--texte:#eee;--gris:#999;--accent:#ff6b7d}}}}
-body{{margin:0;background:var(--fond);color:var(--texte);font:16px/1.4 system-ui,sans-serif}}
-header,main,footer{{max-width:1100px;margin:auto;padding:16px}}
-h1{{margin:0;color:var(--accent)}}nav a{{margin-right:16px;color:var(--texte);font-weight:600}}
-main{{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}}
-section{{background:var(--carte);border-radius:10px;padding:16px}}
-h2{{margin-top:0;border-bottom:3px solid var(--accent)}}ul{{list-style:none;padding:0}}
-li{{margin-bottom:14px}}.titre{{color:var(--texte);text-decoration:none}}.titre:hover{{text-decoration:underline}}
-small{{display:block;color:var(--gris)}}small a{{color:var(--gris)}}b{{color:var(--accent);font-size:12px}}
-.bandeau{{background:var(--accent);color:var(--carte);padding:8px;border-radius:6px}}
-footer{{color:var(--gris);font-size:14px}}</style></head><body>
-<header>{bandeau}<h1>News H24</h1><p>Mis à jour : <time data-t="{int(time.time())}">{time.strftime("%d/%m %H:%M UTC", time.gmtime())}</time></p><nav>{nav}</nav></header>
-<main>{corps}</main><footer>{avert}<p>Les titres renvoient vers les articles des sites d'origine.</p></footer>
-<script>document.querySelectorAll("time[data-t]").forEach(e=>e.textContent=new Date(e.dataset.t*1000).toLocaleString("fr-FR",{{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}}))</script>
-</body></html>"""
+    maj = time.strftime("%d/%m %H:%M UTC", time.gmtime())
+    script = ('document.querySelectorAll("time[data-t]").forEach(e=>e.textContent=new Date(e.dataset.t*1000)'
+              '.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))')
+    return ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1"><title>News H24</title>'
+            f'<style>{CSS}</style></head><body><header><div class="haut">{bandeau}<h1>News H24</h1>'
+            f'<p>Science, IA, jeux vidéo et sport · Mis à jour : <time data-t="{int(time.time())}">{maj}</time></p>'
+            f'</div></header><div class="barre"><nav>{nav}</nav></div><main>{corps}</main>'
+            f'<footer>{avert}<p>Les titres renvoient vers les articles des sites d\'origine.</p></footer>'
+            f'<script>{script}</script></body></html>')
 
 
 def main():

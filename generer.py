@@ -33,6 +33,16 @@ SOURCES = {
         ("Le Figaro Sport", "https://www.lefigaro.fr/rss/figaro_sport.xml"),
         ("Sports.fr", "https://www.sports.fr/"),
     ],
+    "Cybersécurité": [
+        ("FrenchBreaches", "https://frenchbreaches.com/"),
+        ("Zataz", "https://www.zataz.com/"),
+        ("Cyberattaque.org", "https://www.cyberattaque.org/"),
+    ],
+    "Cinéma": [
+        ("AlloCiné", "https://www.allocine.fr/news/cinema/"),
+        ("Première", "https://www.premiere.fr/"),
+        ("FilmsActu", "https://cinema.jeuxactu.com/"),
+    ],
 }
 PAR_SOURCE = 8          # articles gardés par source
 AGE_MAX = 3 * 86400     # on ignore ce qui a plus de 3 jours
@@ -107,8 +117,9 @@ def regrouper(articles):
     return groupes
 
 
-VISIBLES = 10           # articles affichés avant le bouton "Voir plus"
-STYLES = [("#0ea5a4", "🔬"), ("#7c5cff", "🤖"), ("#f0508c", "🎮"), ("#f08c00", "🏆")]
+VISIBLES = 5            # articles affichés avant le bouton "Voir plus"
+STYLES = [("#0ea5a4", "🔬"), ("#7c5cff", "🤖"), ("#f0508c", "🎮"), ("#f08c00", "🏆"),
+          ("#2f9e44", "🔒"), ("#e03131", "🎬"), ("#1c7ed6", "📰"), ("#ae3ec9", "✨")]
 
 CSS = """
 :root{--fond:#f3f4f8;--carte:#fff;--texte:#151826;--gris:#646a7e;--trait:#e6e8f0}
@@ -122,8 +133,10 @@ h1{margin:0;font-size:clamp(30px,6vw,46px);letter-spacing:-.03em}header p{margin
 nav{display:flex;gap:8px;overflow-x:auto}
 nav a{white-space:nowrap;text-decoration:none;color:var(--texte);font-weight:600;padding:7px 14px;border-radius:99px;border:1px solid var(--trait)}
 nav a:hover{border-color:var(--c);color:var(--c)}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;padding:22px 16px;align-items:start}
-section{scroll-margin-top:70px}h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:20px}
+main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:22px 16px;align-items:start}
+section{scroll-margin-top:70px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}}h2{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:20px}
 h2::after{content:"";flex:1;height:3px;border-radius:3px;background:var(--c)}
 ul{list-style:none;margin:0;padding:0}
 li{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:13px 15px;margin-bottom:10px;transition:transform .15s,border-color .15s}
@@ -173,7 +186,7 @@ def page(rubriques, pannes, bandeau=""):
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><title>News H24</title>'
             f'<style>{CSS}</style></head><body><header><div class="haut">{bandeau}<h1>News H24</h1>'
-            f'<p>Science, IA, jeux vidéo et sport · Mis à jour : <time data-t="{int(time.time())}">{maj}</time></p>'
+            f'<p>Mis à jour : <time data-t="{int(time.time())}">{maj}</time></p>'
             f'</div></header><div class="barre"><nav>{nav}</nav></div><main>{corps}</main>'
             f'<footer>{avert}<p>Les titres renvoient vers les articles des sites d\'origine.</p></footer>'
             f'<script>{script}</script></body></html>')

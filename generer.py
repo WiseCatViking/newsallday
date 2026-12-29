@@ -27,6 +27,11 @@ SOURCES = {
         ("ActuGaming", "https://www.actugaming.net/"),
         ("JeuxActu", "https://www.jeuxactu.com/rss/ja.rss"),
     ],
+    "Sports": [
+        ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
+        ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
+        ("Sports.fr", "https://www.sports.fr/"),
+    ],
     "Cybersécurité": [
         ("FrenchBreaches", "https://frenchbreaches.com/"),
         ("Zataz", "https://www.zataz.com/"),
@@ -35,11 +40,6 @@ SOURCES = {
     "Cinéma": [
         ("AlloCiné", "https://www.allocine.fr/rss/news-cine.xml"),
         ("FilmsActu", "https://cinema.jeuxactu.com/filmsactu-news.rss"),
-    ],
-    "Sports": [
-        ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
-        ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
-        ("Sports.fr", "https://www.sports.fr/"),
     ],
 }
 PAR_SOURCE = 8          # articles gardés par source

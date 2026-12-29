@@ -112,6 +112,24 @@ def image_de(e, lien):
     return ""
 
 
+# Indices d'un contenu publicitaire, cherchés dans le titre, l'adresse et les catégories
+# (sans accents ni majuscules). Vous pouvez en ajouter ou en retirer.
+PUBLICITE = [
+    r"sponsorise", r"\bsponsored\b", r"\bsponso\b", r"publi[ -]?(redactionnel|reportage|communique|information)",
+    r"en partenariat avec", r"contenu (partenaire|de marque)", r"article partenaire",
+    # bons plans et promotions
+    r"\bbons?[ -]plans?\b", r"\bpromos?\b", r"\bcodes?[ -]promo", r"en promotion", r"\bsoldes\b",
+    r"black friday", r"cyber monday", r"french days", r"\bprix (casse|en chute|sacrifie)", r"-\s?\d{2}\s?%",
+]
+
+
+def est_publicite(e):
+    categories = [c.get("term") or "" for c in e.get("tags", [])]
+    texte = " | ".join([e.get("title", ""), e.get("link", "")] + categories)
+    texte = unicodedata.normalize("NFKD", texte.lower()).encode("ascii", "ignore").decode()
+    return any(re.search(motif, texte) for motif in PUBLICITE)
+
+
 def lire_source(nom, url):
     maintenant = time.time()
     articles = []
@@ -120,6 +138,8 @@ def lire_source(nom, url):
         titre = html.unescape(e.get("title", "")).strip()
         lien = e.get("link", "")
         if not (date and titre and lien.startswith(("http://", "https://"))):
+            continue
+        if est_publicite(e):
             continue
         t = min(calendar.timegm(date), maintenant)
         if maintenant - t <= AGE_MAX:

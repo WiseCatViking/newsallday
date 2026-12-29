@@ -51,7 +51,6 @@ SOURCES = {
     "Sports": [
         ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
         ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
-        ("Le Figaro Sport", "https://www.lefigaro.fr/rss/figaro_sport.xml"),
         ("Sports.fr", "https://www.sports.fr/"),
     ],
 }

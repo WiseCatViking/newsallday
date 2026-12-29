@@ -28,10 +28,9 @@ SOURCES = {
         ("JeuxActu", "https://www.jeuxactu.com/"),
     ],
     "Sports": [
-        ("L'Équipe", "https://www.lequipe.fr/"),
+        ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
+        ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
         ("Eurosport", "https://www.eurosport.fr/"),
-        ("RMC Sport", "https://rmcsport.bfmtv.com/fil-sport/"),
-        ("Le Figaro Sport", "https://www.lefigaro.fr/sports"),
         ("Sports.fr", "https://www.sports.fr/"),
     ],
 }

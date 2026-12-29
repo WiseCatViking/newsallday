@@ -1,4 +1,4 @@
-"""Lit les flux RSS des sources et fabrique la page public/index.html."""
+"""Lit les flux RSS et fabrique le site dans public/ : un accueil et une page par rubrique."""
 import calendar, html, re, sys, time, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -53,7 +53,7 @@ SOURCES = {
         ("Sports.fr", "https://www.sports.fr/"),
     ],
 }
-PAR_SOURCE = 8          # articles gardés par source
+PAR_SOURCE = 15         # articles gardés par source
 AGE_MAX = 3 * 86400     # on ignore ce qui a plus de 3 jours
 ENTETES = {"User-Agent": "News24/1.0 (agregateur de titres)"}
 
@@ -88,6 +88,30 @@ def trouver_flux(url):
     raise ValueError("aucun flux RSS trouvé")
 
 
+def image_de(e, lien):
+    """Adresse de la miniature indiquée par le flux, ou chaîne vide."""
+    candidats = [m.get("url") for m in e.get("media_thumbnail", [])]
+    candidats += [m.get("url") for m in e.get("media_content", [])
+                  if m.get("medium") == "image" or m.get("type", "").startswith("image/")
+                  or re.search(r"\.(jpe?g|png|webp|gif)(\?|$)", m.get("url", ""), re.I)]
+    candidats += [l.get("href") for l in e.get("links", [])
+                  if l.get("rel") == "enclosure" and l.get("type", "").startswith("image/")]
+    textes = [c.get("value", "") for c in e.get("content", [])] + [e.get("summary", "")]
+    for texte in textes:
+        for balise in re.findall(r"<img\b[^>]*>", texte, re.I):
+            if re.search(r"(width|height)\s*=\s*[\"']?1[\"'\s/>]", balise):
+                continue  # pixel de suivi
+            src = re.search(r"\ssrc\s*=\s*[\"']([^\"']+)", balise, re.I)
+            if src:
+                candidats.append(html.unescape(src.group(1)))
+    for url in candidats:
+        if url:
+            url = urljoin(lien, url)
+            if url.startswith(("http://", "https://")):
+                return "https://" + url.split("://", 1)[1]
+    return ""
+
+
 def lire_source(nom, url):
     maintenant = time.time()
     articles = []
@@ -99,7 +123,8 @@ def lire_source(nom, url):
             continue
         t = min(calendar.timegm(date), maintenant)
         if maintenant - t <= AGE_MAX:
-            articles.append({"titre": titre, "lien": lien, "date": t, "source": nom})
+            articles.append({"titre": titre, "lien": lien, "date": t, "source": nom,
+                             "image": image_de(e, lien)})
     articles.sort(key=lambda a: a["date"], reverse=True)
     return articles[:PAR_SOURCE]
 
@@ -116,9 +141,11 @@ def regrouper(articles):
         m = mots(a["titre"])
         for g in groupes:
             commun = m & g["mots"]
-            if len(commun) >= 3 and len(commun) / len(m | g["mots"]) >= 0.35:
-                if a["lien"] != g["article"]["lien"] and a["source"] != g["article"]["source"]:
-                    g["autres"].setdefault(a["source"], a["lien"])
+            if a["lien"] == g["article"]["lien"]:
+                break  # même article reçu deux fois
+            proche = len(commun) >= 3 and len(commun) / len(m | g["mots"]) >= 0.35
+            if proche and a["source"] != g["article"]["source"] and a["source"] not in g["autres"]:
+                g["autres"][a["source"]] = a["lien"]
                 break
         else:
             groupes.append({"article": a, "mots": m, "autres": {}})
@@ -126,7 +153,7 @@ def regrouper(articles):
     return groupes
 
 
-VISIBLES = 5            # articles affichés avant le bouton "Voir plus"
+VISIBLES = 5            # articles par rubrique sur l'accueil
 # Couleur et icône de chaque rubrique, retrouvées par son nom (l'ordre est libre).
 STYLES = {
     "Science": ("#0ea5a4", "🔬"),
@@ -163,52 +190,80 @@ li:hover{transform:translateY(-2px);border-color:var(--c)}
 .titre{display:block;color:var(--texte);text-decoration:none;font-weight:600}
 small{display:block;margin-top:6px;color:var(--gris)}small span{color:var(--c);font-weight:700}small a{color:var(--gris)}
 b{display:inline-block;background:var(--c);color:#fff;font-size:11px;padding:2px 8px;border-radius:99px;margin-bottom:6px}
-summary{cursor:pointer;list-style:none;text-align:center;font-weight:700;color:var(--c);border:2px solid var(--c);border-radius:99px;padding:9px;margin-bottom:10px}
-summary::-webkit-details-marker{display:none}summary::after{content:" ▾"}
-details[open] summary::after{content:" ▴"}details[open] .plus{display:none}details:not([open]) .moins{display:none}
+.titre:hover{text-decoration:underline}
+.haut a{color:inherit;text-decoration:none}
+nav a.actif{background:var(--c);border-color:var(--c);color:#fff}
+.tout{display:block;text-align:center;text-decoration:none;font-weight:700;color:var(--c);border:2px solid var(--c);border-radius:99px;padding:9px}
+.vignette{text-decoration:none;position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--trait);font-size:28px}
+.vignette img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+main.accueil li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:11px;align-items:start}
+main.accueil .vignette{aspect-ratio:1;font-size:24px}main.accueil b{margin-bottom:4px}
+main.rubrique{display:block}main.rubrique ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
+main.rubrique li{margin:0;display:flex;flex-direction:column;overflow-wrap:anywhere}main.rubrique .vignette{margin-bottom:11px;font-size:44px}
 .bandeau{background:#fff;color:#171a3a;padding:8px 12px;border-radius:8px;opacity:1}
 footer{color:var(--gris);font-size:13px;padding:0 16px 30px;text-align:center}
 """
 
 
-def carte(g):
+def fichier(nom):
+    """Nom de la page d'une rubrique, par exemple "Jeux vidéo" -> jeux-video.html."""
+    brut = unicodedata.normalize("NFKD", nom.lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", brut).strip("-") + ".html"
+
+
+def carte(g, icone):
     x = html.escape
     a = g["article"]
     autres = "".join(f' · <a href="{x(l)}">{x(s)}</a>' for s, l in g["autres"].items())
     une = "<b>À la une</b>" if g["autres"] else ""
     date = time.strftime("%d/%m %H:%M UTC", time.gmtime(a["date"]))
-    return (f'<li>{une}<a class="titre" href="{x(a["lien"])}">{x(a["titre"])}</a>'
-            f'<small><span>{x(a["source"])}</span> · <time data-t="{int(a["date"])}">{date}</time>{autres}</small></li>')
+    img = (f'<img src="{x(a["image"])}" alt="" loading="lazy" onerror="this.remove()">'
+           if a.get("image") else "")
+    return (f'<li><a class="vignette" href="{x(a["lien"])}" tabindex="-1" aria-hidden="true">{icone}{img}</a>'
+            f'<div>{une}<a class="titre" href="{x(a["lien"])}">{x(a["titre"])}</a>'
+            f'<small><span>{x(a["source"])}</span> · <time data-t="{int(a["date"])}">{date}</time>{autres}</small></div></li>')
 
 
-def page(rubriques, pannes, bandeau=""):
+def gabarit(rubriques, actif, contenu, pannes, bandeau):
+    """Habillage commun à toutes les pages. actif = None pour l'accueil."""
     x = html.escape
-    nav, corps = "", ""
-    for i, (nom, groupes) in enumerate(rubriques.items()):
+    nav = f'<a href="index.html" style="--c:#3b2a7a"{"" if actif else " class=actif"}>🏠 Accueil</a>'
+    for nom in rubriques:
         couleur, icone = STYLES.get(nom, STYLE_PAR_DEFAUT)
-        nav += f'<a href="#r{i}" style="--c:{couleur}">{icone} {x(nom)}</a>'
-        corps += f'<section id="r{i}" style="--c:{couleur}"><h2>{icone} {x(nom)}</h2>'
-        corps += "<ul>" + "".join(carte(g) for g in groupes[:VISIBLES]) + "</ul>"
-        reste = groupes[VISIBLES:]
-        if reste:
-            corps += (f'<details><summary><span class="plus">Voir les {len(reste)} autres</span>'
-                      '<span class="moins">Réduire</span></summary><ul>'
-                      + "".join(carte(g) for g in reste) + "</ul></details>")
-        if not groupes:
-            corps += "<p>Aucun article récent.</p>"
-        corps += "</section>"
+        classe = " class=actif" if nom == actif else ""
+        nav += f'<a href="{fichier(nom)}" style="--c:{couleur}"{classe}>{icone} {x(nom)}</a>'
     avert = f"<p>Sources indisponibles : {x(', '.join(pannes))}</p>" if pannes else ""
     bandeau = f'<p class="bandeau">{x(bandeau)}</p>' if bandeau else ""
     maj = time.strftime("%d/%m %H:%M UTC", time.gmtime())
+    titre = f"{actif} · News all day" if actif else "News all day"
     script = ('document.querySelectorAll("time[data-t]").forEach(e=>e.textContent=new Date(e.dataset.t*1000)'
-              '.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))')
+              '.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));'
+              'const n=document.querySelector("nav"),a=n.querySelector(".actif");n.scrollLeft=a.offsetLeft-n.offsetLeft-20')
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1"><title>News all day</title>'
-            f'<style>{CSS}</style></head><body><header><div class="haut">{bandeau}<h1>News all day</h1>'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<meta name="robots" content="noindex"><title>{x(titre)}</title>'
+            f'<style>{CSS}</style></head><body><header><div class="haut">{bandeau}<h1><a href="index.html">News all day</a></h1>'
             f'<p>Mis à jour : <time data-t="{int(time.time())}">{maj}</time></p>'
-            f'</div></header><div class="barre"><nav>{nav}</nav></div><main>{corps}</main>'
+            f'</div></header><div class="barre"><nav>{nav}</nav></div>{contenu}'
             f'<footer>{avert}<p>Les titres renvoient vers les articles des sites d\'origine.</p></footer>'
             f'<script>{script}</script></body></html>')
+
+
+def pages(rubriques, pannes, bandeau=""):
+    """Renvoie {nom de fichier: contenu HTML} pour tout le site."""
+    x = html.escape
+    site, accueil = {}, ""
+    for nom, groupes in rubriques.items():
+        couleur, icone = STYLES.get(nom, STYLE_PAR_DEFAUT)
+        entete = f'<section style="--c:{couleur}"><h2>{icone} {x(nom)}</h2>'
+        vide = "" if groupes else "<p>Aucun article récent.</p>"
+        accueil += (entete + "<ul>" + "".join(carte(g, icone) for g in groupes[:VISIBLES]) + "</ul>" + vide
+                    + f'<a class="tout" href="{fichier(nom)}">Tout voir ({len(groupes)})</a></section>')
+        contenu = (f'<main class="rubrique">{entete}<ul>' + "".join(carte(g, icone) for g in groupes)
+                   + f"</ul>{vide}</section></main>")
+        site[fichier(nom)] = gabarit(rubriques, nom, contenu, pannes, bandeau)
+    site["index.html"] = gabarit(rubriques, None, f'<main class="accueil">{accueil}</main>', pannes, bandeau)
+    return site
 
 
 def main():
@@ -230,7 +285,8 @@ def main():
     if not total:
         sys.exit("Aucun article récupéré : la page précédente est conservée.")
     Path("public").mkdir(exist_ok=True)
-    Path("public/index.html").write_text(page(rubriques, pannes), encoding="utf-8")
+    for nom_fichier, contenu in pages(rubriques, pannes).items():
+        Path("public", nom_fichier).write_text(contenu, encoding="utf-8")
 
 
 if __name__ == "__main__":

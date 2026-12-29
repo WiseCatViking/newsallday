@@ -12,7 +12,7 @@ import requests
 SOURCES = {
     "Science": [
         ("Futura", "https://www.futura-sciences.com/"),
-        ("Trust My Science", "https://trustmyscience.com/"),
+        ("Trust My Science", "https://trustmyscience.com/feed/"),
         ("Techno-Science", "https://www.techno-science.net/fr"),
         ("Science & Vie", "https://www.science-et-vie.com/"),
     ],
@@ -27,11 +27,6 @@ SOURCES = {
         ("ActuGaming", "https://www.actugaming.net/"),
         ("JeuxActu", "https://www.jeuxactu.com/rss/ja.rss"),
     ],
-    "Sports": [
-        ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
-        ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
-        ("Sports.fr", "https://www.sports.fr/"),
-    ],
     "Cybersécurité": [
         ("FrenchBreaches", "https://frenchbreaches.com/"),
         ("Zataz", "https://www.zataz.com/"),
@@ -40,6 +35,12 @@ SOURCES = {
     "Cinéma": [
         ("AlloCiné", "https://www.allocine.fr/rss/news-cine.xml"),
         ("FilmsActu", "https://cinema.jeuxactu.com/filmsactu-news.rss"),
+    ],
+    "Sports": [
+        ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
+        ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
+        ("Le Figaro Sport", "https://www.lefigaro.fr/rss/figaro_sport.xml"),
+        ("Sports.fr", "https://www.sports.fr/"),
     ],
 }
 PAR_SOURCE = 8          # articles gardés par source
@@ -116,8 +117,16 @@ def regrouper(articles):
 
 
 VISIBLES = 5            # articles affichés avant le bouton "Voir plus"
-STYLES = [("#0ea5a4", "🔬"), ("#7c5cff", "🤖"), ("#f0508c", "🎮"), ("#f08c00", "🏆"),
-          ("#2f9e44", "🔒"), ("#e03131", "🎬"), ("#1c7ed6", "📰"), ("#ae3ec9", "✨")]
+# Couleur et icône de chaque rubrique, retrouvées par son nom (l'ordre est libre).
+STYLES = {
+    "Science": ("#0ea5a4", "🔬"),
+    "IA": ("#7c5cff", "🤖"),
+    "Jeux vidéo": ("#f0508c", "🎮"),
+    "Cybersécurité": ("#2f9e44", "🔒"),
+    "Cinéma": ("#e03131", "🎬"),
+    "Sports": ("#f08c00", "🏆"),
+}
+STYLE_PAR_DEFAUT = ("#1c7ed6", "📰")
 
 CSS = """
 :root{--fond:#f3f4f8;--carte:#fff;--texte:#151826;--gris:#646a7e;--trait:#e6e8f0}
@@ -164,7 +173,7 @@ def page(rubriques, pannes, bandeau=""):
     x = html.escape
     nav, corps = "", ""
     for i, (nom, groupes) in enumerate(rubriques.items()):
-        couleur, icone = STYLES[i % len(STYLES)]
+        couleur, icone = STYLES.get(nom, STYLE_PAR_DEFAUT)
         nav += f'<a href="#r{i}" style="--c:{couleur}">{icone} {x(nom)}</a>'
         corps += f'<section id="r{i}" style="--c:{couleur}"><h2>{icone} {x(nom)}</h2>'
         corps += "<ul>" + "".join(carte(g) for g in groupes[:VISIBLES]) + "</ul>"

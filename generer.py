@@ -34,8 +34,7 @@ SOURCES = {
     ],
     "Economie": [
         ("BFM Business", "https://www.bfmtv.com/rss/economie/"),
-        ("Les Echos", "https://services.lesechos.fr/rss/les-echos-economie.xml"),
-        ("La Tribune", "https://www.latribune.fr/rss/rubriques/economie.html"),
+        ("La Tribune", "https://www.latribune.fr/"),
         ("Le Monde", "https://www.lemonde.fr/economie/rss_full.xml"),
         ("Capital", "https://www.capital.fr/"),
     ],

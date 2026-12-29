@@ -30,7 +30,6 @@ SOURCES = {
     "Sports": [
         ("L'Équipe", "https://dwh.lequipe.fr/api/edito/rss?path=/"),
         ("RMC Sport", "https://rmcsport.bfmtv.com/rss/fil-sport/"),
-        ("Eurosport", "https://www.eurosport.fr/"),
         ("Sports.fr", "https://www.sports.fr/"),
     ],
 }

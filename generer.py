@@ -32,6 +32,18 @@ SOURCES = {
         ("Zataz", "https://www.zataz.com/"),
         ("Cyberattaque.org", "https://www.cyberattaque.org/"),
     ],
+    "Economie": [
+        ("BFM Business", "https://www.bfmtv.com/rss/economie/"),
+        ("Les Echos", "https://services.lesechos.fr/rss/les-echos-economie.xml"),
+        ("La Tribune", "https://www.latribune.fr/rss/rubriques/economie.html"),
+        ("Le Monde", "https://www.lemonde.fr/economie/rss_full.xml"),
+        ("Capital", "https://www.capital.fr/"),
+    ],
+    "High Tech": [
+        ("Frandroid", "https://www.frandroid.com/feed"),
+        ("Numerama", "https://www.numerama.com/feed/"),
+        ("01net", "https://www.01net.com/feed/"),
+    ],
     "Cinéma": [
         ("AlloCiné", "https://www.allocine.fr/rss/news-cine.xml"),
         ("FilmsActu", "https://cinema.jeuxactu.com/filmsactu-news.rss"),
@@ -123,6 +135,8 @@ STYLES = {
     "IA": ("#7c5cff", "🤖"),
     "Jeux vidéo": ("#f0508c", "🎮"),
     "Cybersécurité": ("#2f9e44", "🔒"),
+    "Economie": ("#1c7ed6", "📈"),
+    "High Tech": ("#ae3ec9", "💻"),
     "Cinéma": ("#e03131", "🎬"),
     "Sports": ("#f08c00", "🏆"),
 }
@@ -191,8 +205,8 @@ def page(rubriques, pannes, bandeau=""):
     script = ('document.querySelectorAll("time[data-t]").forEach(e=>e.textContent=new Date(e.dataset.t*1000)'
               '.toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))')
     return ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1"><title>News H24</title>'
-            f'<style>{CSS}</style></head><body><header><div class="haut">{bandeau}<h1>News H24</h1>'
+            '<meta name="viewport" content="width=device-width,initial-scale=1"><title>News all day</title>'
+            f'<style>{CSS}</style></head><body><header><div class="haut">{bandeau}<h1>News all day</h1>'
             f'<p>Mis à jour : <time data-t="{int(time.time())}">{maj}</time></p>'
             f'</div></header><div class="barre"><nav>{nav}</nav></div><main>{corps}</main>'
             f'<footer>{avert}<p>Les titres renvoient vers les articles des sites d\'origine.</p></footer>'
